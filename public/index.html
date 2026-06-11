@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PropertyIntel — CBRE Austin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-cbre">CBRE</span>
+      <span class="logo-divider"></span>
+      <span class="logo-tool">PropertyIntel</span>
+    </div>
+    <span class="topbar-region">Austin · San Marcos · San Antonio</span>
+  </header>
+
+  <!-- SEARCH -->
+  <section class="search-section">
+    <div class="search-eyebrow">Property address or name</div>
+    <div class="search-row">
+      <input
+        type="text"
+        id="addrInput"
+        class="search-input"
+        placeholder="e.g.  9800 Great Hills Trail Austin TX  —  or  Broadstone Domain Austin"
+        autocomplete="off"
+      />
+      <select id="ptInput" class="search-select">
+        <option value="multifamily">Multifamily</option>
+        <option value="office">Office</option>
+        <option value="retail">Retail</option>
+        <option value="industrial">Industrial</option>
+        <option value="mixed-use">Mixed-use</option>
+      </select>
+      <button id="goBtn" class="search-btn" onclick="go()">RUN RESEARCH</button>
+    </div>
+  </section>
+
+  <!-- BODY -->
+  <main class="main-body">
+
+    <!-- EMPTY STATE -->
+    <div id="emptyState" class="empty-state">
+      <h2 class="empty-title">Enter a property to begin.</h2>
+      <p class="empty-sub">
+        Pulls market data, runs comps, and writes the analyst brief — automatically.<br>
+        Works for any address in the Austin, San Marcos, or San Antonio markets.
+      </p>
+      <div class="example-pills">
+        <button class="pill" onclick="loadExample('9800 Great Hills Trail Austin TX')">9800 Great Hills Trail, Austin</button>
+        <button class="pill" onclick="loadExample('1221 S Congress Ave Austin TX')">1221 S Congress Ave, Austin</button>
+        <button class="pill" onclick="loadExample('300 W 6th St Austin TX')">300 W 6th St, Austin</button>
+        <button class="pill" onclick="loadExample('15900 La Cantera Pkwy San Antonio TX')">La Cantera Pkwy, San Antonio</button>
+        <button class="pill" onclick="loadExample('401 Wonder World Dr San Marcos TX')">Wonder World Dr, San Marcos</button>
+      </div>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div id="loadState" class="load-state" style="display:none">
+      <div class="spinner"></div>
+      <div class="load-steps">
+        <div class="lstep" id="s1">— Identifying property and submarket...</div>
+        <div class="lstep" id="s2">— Pulling county appraisal records...</div>
+        <div class="lstep" id="s3">— Gathering submarket fundamentals...</div>
+        <div class="lstep" id="s4">— Building comparable sets...</div>
+        <div class="lstep" id="s5">— Writing analyst brief...</div>
+      </div>
+    </div>
+
+    <!-- ERROR -->
+    <div id="errState" style="display:none"></div>
+
+    <!-- RESULTS -->
+    <div id="results" style="display:none">
+
+      <!-- PROPERTY HEADER -->
+      <div class="prop-header">
+        <div class="prop-address" id="rAddr"></div>
+        <div class="prop-meta">
+          <span class="ptag"><span class="sdot"></span><span id="rType"></span></span>
+          <span class="ptag">Submarket: <strong id="rSub"></strong></span>
+          <span class="ptag">County: <strong id="rCty"></strong></span>
+          <span class="ptag" id="apnWrap" style="display:none">APN: <strong id="rApn"></strong></span>
+        </div>
+      </div>
+
+      <!-- TABS -->
+      <nav class="tabs">
+        <button class="tbtn active" onclick="showTab('market')">Market</button>
+        <button class="tbtn" onclick="showTab('rent')">Rent Comps</button>
+        <button class="tbtn" onclick="showTab('sales')">Sales Comps</button>
+        <button class="tbtn" onclick="showTab('records')">Public Records</button>
+        <button class="tbtn" onclick="showTab('brief')">Brief</button>
+      </nav>
+
+      <!-- MARKET TAB -->
+      <div class="tab-panel active" id="p-market">
+        <div class="metrics-grid" id="mMetrics"></div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Rent growth by submarket — 12 month</div>
+            <div id="rgBars"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">New supply pipeline — 3 mile radius</div>
+            <div id="supplyList"></div>
+          </div>
+        </div>
+        <div class="card full-width">
+          <div class="card-title">Market flags</div>
+          <ul class="flag-list" id="mFlags"></ul>
+        </div>
+      </div>
+
+      <!-- RENT COMPS TAB -->
+      <div class="tab-panel" id="p-rent">
+        <div class="card full-width">
+          <div class="card-header">
+            <h3 class="card-heading">Rent comparable set</h3>
+            <button class="copy-btn" onclick="copyTable('rentTable')">Copy table</button>
+          </div>
+          <div class="table-wrap">
+            <table id="rentTable" class="data-table"></table>
+          </div>
+        </div>
+        <div class="card full-width">
+          <div class="card-title">1BR effective rent — comp positioning</div>
+          <div id="rentBars"></div>
+        </div>
+      </div>
+
+      <!-- SALES COMPS TAB -->
+      <div class="tab-panel" id="p-sales">
+        <div class="card full-width">
+          <div class="card-header">
+            <h3 class="card-heading">Sales comparable set</h3>
+            <button class="copy-btn" onclick="copyTable('salesTable')">Copy table</button>
+          </div>
+          <div class="table-wrap">
+            <table id="salesTable" class="data-table"></table>
+          </div>
+        </div>
+        <div class="metrics-grid" id="sMetrics" style="margin-top:16px"></div>
+      </div>
+
+      <!-- PUBLIC RECORDS TAB -->
+      <div class="tab-panel" id="p-records">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">Ownership &amp; deed history</div>
+            <div id="ownDiv"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Appraisal district record</div>
+            <div id="appDiv"></div>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-title">County demographics — US Census ACS 2022</div>
+            <div id="censusDiv"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Permit history — notable items</div>
+            <div id="permDiv"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BRIEF TAB -->
+      <div class="tab-panel" id="p-brief">
+        <div class="card full-width">
+          <div class="card-header">
+            <h3 class="card-heading">Analyst brief</h3>
+            <button class="copy-btn" onclick="copyBrief()">Copy brief</button>
+          </div>
+          <div class="brief-text" id="briefText"></div>
+        </div>
+        <div class="card full-width">
+          <div class="card-title">Key flags for broker &amp; buyer conversations</div>
+          <ul class="flag-list" id="briefFlags"></ul>
+        </div>
+      </div>
+
+    </div><!-- /results -->
+  </main>
+
+  <footer class="site-footer">
+    <span>CBRE PropertyIntel · Austin–San Marcos–San Antonio corridor · Powered by AI research</span>
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
